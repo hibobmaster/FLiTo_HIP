@@ -44,7 +44,7 @@ Measured on **AMD Radeon RX 9070 XT (16 GB VRAM, `gfx1201`)**, ROCm 10.1, Ubuntu
 - **System build tools**: `hipcc`, `g++` (C++20), `zlib1g-dev`, `libwebp-dev`
 - **Python**: 3.10+ with **PyTorch (ROCm/HIP)** installed (used for LibTorch C++ headers/libraries and offline weight packing)
 - **Node.js**: 20+ (to build the React/Vite WebGL2 frontend)
-- **Hugging Face Token**: `apple/FLiTo` is gated on Hugging Face—accept the license at [huggingface.co/apple/FLiTo](https://huggingface.co/apple/FLiTo) and export `HF_TOKEN`.
+- **Hugging Face Token (optional)**: All required model repositories (`apple/FLiTo`, `facebook/sam2.1-hiera-base-plus`, `microsoft/TRELLIS-image-large`, `briaai/RMBG-1.4`) are public and support anonymous download; setting `HF_TOKEN` is optional for higher download rate limits.
 
 ---
 
@@ -59,8 +59,8 @@ pip install -r requirements.txt
 ### 2. Compile C++/HIP engine & download / pack weights
 
 ```bash
-export HF_TOKEN=hf_your_token_here
 # Auto-detects GPU arch (or pass --arch gfx1201 / --arch gfx1100)
+# Optionally set HF_TOKEN for higher Hugging Face download rate limits
 python install.py
 ```
 
