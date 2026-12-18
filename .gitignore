@@ -1,0 +1,9 @@
+.runtime/
+data/
+__pycache__/
+*.py[cod]
+*.o
+*.so
+web/node_modules/
+web/dist/
+.DS_Store

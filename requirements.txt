@@ -1,0 +1,5 @@
+# Install ROCm PyTorch matching your AMD GPU / ROCm version first, e.g.:
+#   pip install torch --index-url https://download.pytorch.org/whl/rocm6.4
+pillow>=10.0.0
+safetensors>=0.4.3
+huggingface-hub>=0.24.0
