@@ -2,7 +2,7 @@
 
 Native **C++20 / AMD HIP (ROCm)** single-image-to-3D Gaussian Splatting inference engine and local WebGL2 Studio for **[Apple FLiTo](https://huggingface.co/apple/FLiTo)**, optimized for **AMD RDNA 4 (`gfx1201` / Radeon RX 9070 XT, wave32)**.
 
-All runtime inference—subject segmentation (Meta SAM 2.1 Hiera Base+ / BRIA RMBG-1.4), vision encoding (`SpatialDinov2`), latent diffusion (`flito_1step` MeanFlow & `flito_teacher_fm` 25-step Heun + CFG), voxel/TRELLIS decoding, `GaussianDecoderXv`, GPU thumbnail rasterization, and `.ply` / Niantic `.spz` v3 export—runs inside a single resident C++20/HIP binary (`.runtime/flito-worker`) with zero Python model execution at inference time.
+All runtime inference—subject segmentation (Meta SAM 2.1 Hiera Base+ / BRIA RMBG-1.4), vision encoding (`SpatialDinov2`), latent diffusion (`flito_1step` MeanFlow & `flito_teacher_fm` 25-step Heun + CFG), voxel/TRELLIS decoding, `GaussianDecoderXv`, GPU thumbnail rasterization, and `.ply` / Niantic `.spz` v3 export—runs inside a single resident C++20/HIP binary (`.runtime/flito-worker`), built on **custom RDNA wave32 HIP kernels + LibTorch C++ (ATen/ROCm)** with no Python interpreter involved in inference.
 
 ---
 
@@ -42,9 +42,16 @@ Measured on **AMD Radeon RX 9070 XT (16 GB VRAM, `gfx1201`)**, ROCm 10.1, Ubuntu
 - **OS**: Linux (tested on Ubuntu with ROCm)
 - **GPU**: AMD ROCm GPU with ≥ 8 GB VRAM (wave32 RDNA2/3/4; tuned for `gfx1201` RX 9070 XT)
 - **System build tools**: `hipcc`, `g++` (C++20), `zlib1g-dev`, `libwebp-dev`
-- **Python**: 3.10+ with **PyTorch (ROCm/HIP)** installed (used for LibTorch C++ headers/libraries and offline weight packing)
+- **Python**: 3.10+ with **PyTorch (ROCm/HIP)** installed — see [Why PyTorch is required](#why-pytorch-is-required) below
 - **Node.js**: 20+ (to build the React/Vite WebGL2 frontend)
 - **Hugging Face Token (optional)**: All required model repositories (`apple/FLiTo`, `facebook/sam2.1-hiera-base-plus`, `microsoft/TRELLIS-image-large`, `briaai/RMBG-1.4`) are public and support anonymous download; setting `HF_TOKEN` is optional for higher download rate limits.
+
+### Why PyTorch is required
+
+Although runtime inference executes entirely inside the standalone C++20/HIP binary (`.runtime/flito-worker`) and the web server (`run.py`) never imports `torch`, the ROCm PyTorch wheel is used for two things:
+
+1. **LibTorch C++ backend (`libtorch_hip` / `libc10_hip`)**: `flito-worker` links against LibTorch's C++ ATen/ROCm libraries for GPU tensor memory management, `rocBLAS`/`hipBLASLt` GEMMs (`at::linear`), `MIOpen` 2D/3D convolutions (`at::conv2d`, `at::conv3d`), and `AOTriton` Flash Attention (`at::scaled_dot_product_attention`), paired with our custom wave32 HIP kernels in `native/flito/kernels.hip`. Installing the ROCm PyTorch wheel is the most reliable way to get matching `torch/include` headers and ROCm shared libraries on Linux (especially for RDNA 4 / `gfx1201`).
+2. **One-time offline weight packing (`backend/flito_pack.py`)**: Upstream `flito_1step.ckpt`, `flito_teacher_fm.ckpt`, and `dinov2_vitl14_reg4_pretrain.pth` are distributed as PyTorch checkpoints; `python install.py` loads them once on CPU to fuse weights and export pure `.safetensors` files.
 
 ---
 
